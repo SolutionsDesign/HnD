@@ -81,72 +81,84 @@ Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### ForumDescription (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### ForumID (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### ForumLastPostingDate (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### ForumName (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### HasRSSFeed (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### MaxAttachmentSize (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | False
 Field property is public | True
+Field property has private setter | False
 
 #### MaxNoOfAttachmentsPerMessage (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | False
 Field property is public | True
+Field property has private setter | False
 
 #### NewThreadWelcomeText (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### NewThreadWelcomeTextAsHTML (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### OrderNo (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### SectionID (NormalField)
 Setting name | Value
 --|--
 Generate as nullable type | True
 Field property is public | True
+Field property has private setter | False
 
 #### DefaultSupportQueue (NavigatorSingleValue)
 Setting name | Value

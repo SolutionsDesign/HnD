@@ -1,4 +1,4 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 16
 VisualStudioVersion = 16.0.30128.74
 MinimumVisualStudioVersion = 10.0.40219.1
@@ -43,6 +43,8 @@ Global
 		{DCF9E35B-D377-4B8C-A0BB-D31CD6A7EC1A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{DCF9E35B-D377-4B8C-A0BB-D31CD6A7EC1A}.Release|Mixed Platforms.ActiveCfg = Release|Any CPU
 		{DCF9E35B-D377-4B8C-A0BB-D31CD6A7EC1A}.Release|Mixed Platforms.Build.0 = Release|Any CPU
+		{DCF9E35B-D377-4B8C-A0BB-D31CD6A7EC1A}.Release|.NET.Build.0 = Release|Any CPU
+		{DCF9E35B-D377-4B8C-A0BB-D31CD6A7EC1A}.Debug|.NET.Build.0 = Debug|Any CPU
 		{AAEB0829-9929-4706-B7FB-F4E8BFCC32C2}.Debug|.NET.ActiveCfg = Debug|Any CPU
 		{AAEB0829-9929-4706-B7FB-F4E8BFCC32C2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{AAEB0829-9929-4706-B7FB-F4E8BFCC32C2}.Debug|Any CPU.Build.0 = Debug|Any CPU
@@ -53,16 +55,8 @@ Global
 		{AAEB0829-9929-4706-B7FB-F4E8BFCC32C2}.Release|Any CPU.Build.0 = Release|Any CPU
 		{AAEB0829-9929-4706-B7FB-F4E8BFCC32C2}.Release|Mixed Platforms.ActiveCfg = Release|Any CPU
 		{AAEB0829-9929-4706-B7FB-F4E8BFCC32C2}.Release|Mixed Platforms.Build.0 = Release|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Debug|.NET.ActiveCfg = Debug|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Debug|Mixed Platforms.ActiveCfg = Debug|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Debug|Mixed Platforms.Build.0 = Debug|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Release|.NET.ActiveCfg = Release|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Release|Any CPU.Build.0 = Release|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Release|Mixed Platforms.ActiveCfg = Release|Any CPU
-		{CCF2120D-5F39-4EBD-AA33-E6F85DCC3CEE}.Release|Mixed Platforms.Build.0 = Release|Any CPU
+		{AAEB0829-9929-4706-B7FB-F4E8BFCC32C2}.Release|.NET.Build.0 = Release|Any CPU
+		{AAEB0829-9929-4706-B7FB-F4E8BFCC32C2}.Debug|.NET.Build.0 = Debug|Any CPU
 		{2B4058F7-26D3-4BDA-B5FF-BE048FDCE94C}.Debug|.NET.ActiveCfg = Debug|Any CPU
 		{2B4058F7-26D3-4BDA-B5FF-BE048FDCE94C}.Debug|.NET.Build.0 = Debug|Any CPU
 		{2B4058F7-26D3-4BDA-B5FF-BE048FDCE94C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU

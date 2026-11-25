@@ -295,7 +295,8 @@ namespace SD.HnD.BL
 		/// <param name="fileName">Name of the file.</param>
 		/// <param name="fileContents">The file contents.</param>
 		/// <param name="approveValue">the value for the approved flag</param>
-		public static async Task AddAttachmentAsync(int messageID, string fileName, byte[] fileContents, bool approveValue)
+		/// <param name="fileSize"></param>
+		public static async Task AddAttachmentAsync(int messageID, string fileName, byte[] fileContents, bool approveValue, int fileSize)
 		{
 			using(var adapter = new DataAccessAdapter())
 			{
@@ -304,7 +305,7 @@ namespace SD.HnD.BL
 												  MessageID = messageID,
 												  Filename = fileName,
 												  Filecontents = fileContents,
-												  Filesize = fileContents.Length,
+												  Filesize = fileSize,
 												  Approved = approveValue,
 												  AddedOn = DateTime.Now
 											  }).ConfigureAwait(false);

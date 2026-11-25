@@ -172,13 +172,16 @@ namespace SD.HnD.Gui.Controllers
 
 				// all is well, save the attachment!
 				var fileData = new byte[fileContent.Length];
+				int fileSizeToUse = (int)fileContent.Length;
 				await using(var reader = fileContent.OpenReadStream())
 				{
-					await reader.ReadAsync(fileData, 0, (int)fileContent.Length);
+					int fileSizeRead = await reader.ReadAsync(fileData, 0, (int)fileContent.Length);
+					fileSizeToUse = fileSizeRead;
 				}
 
 				await MessageManager.AddAttachmentAsync(messageId, fileContent.FileName, fileData,
-														this.HttpContext.Session.CanPerformForumActionRight(forum.ForumID, ActionRights.GetsAttachmentsApprovedAutomatically));
+														this.HttpContext.Session.CanPerformForumActionRight(forum.ForumID, ActionRights.GetsAttachmentsApprovedAutomatically), 
+														fileSizeToUse);
 				ApplicationAdapter.InvalidateCachedNumberOfUnapprovedAttachments();
 				return Json(new {success = true, responseMessage = string.Empty});
 			}
