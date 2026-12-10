@@ -139,7 +139,7 @@ namespace SD.HnD.BL
 		/// </summary>
 		/// <param name="userId">The user ID of the user to toggle the ban flag.</param>
 		/// <returns>Tuple with two boolean flags. First value is toggle result, Second value is the new banflag value.
-		/// true if toggle was succesful, false otherwise
+		/// true if toggle was successful, false otherwise
 		/// </returns>
 		public static async Task<(bool toggleResult, bool newBanFlagValue)> ToggleBanFlagValueAsync(int userId)
 		{
