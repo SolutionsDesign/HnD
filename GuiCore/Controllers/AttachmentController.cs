@@ -19,6 +19,8 @@
 */
 
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
@@ -37,7 +39,13 @@ namespace SD.HnD.Gui.Controllers
 	/// <remarks>The async methods don't use an Async suffix. This is by design, due to: https://github.com/dotnet/aspnetcore/issues/8998</remarks>
 	public class AttachmentController : Controller
 	{
+		#region Members
 		private IMemoryCache _cache;
+		/// <summary>
+		/// The maximum length of an attachment's file name, which is the length of the Filename field in the database.
+		/// </summary>
+		private static readonly int MaxFileNameLength = 255;
+		#endregion
 
 
 		public AttachmentController(IMemoryCache cache)
@@ -179,7 +187,7 @@ namespace SD.HnD.Gui.Controllers
 					fileSizeToUse = fileSizeRead;
 				}
 
-				await MessageManager.AddAttachmentAsync(messageId, fileContent.FileName, fileData,
+				await MessageManager.AddAttachmentAsync(messageId, AttachmentController.SanitizeFileName(fileContent.FileName), fileData,
 														this.HttpContext.Session.CanPerformForumActionRight(forum.ForumID, ActionRights.GetsAttachmentsApprovedAutomatically), 
 														fileSizeToUse);
 				ApplicationAdapter.InvalidateCachedNumberOfUnapprovedAttachments();
@@ -268,6 +276,34 @@ namespace SD.HnD.Gui.Controllers
 
 			var message = await MessageGuiHelper.GetMessageAsync(id, prefetchThread: true);
 			return (message?.Thread != null, message);
+		}
+
+
+		/// <summary>
+		/// Makes the file name sent by the browser safe to store and display: only the name itself is kept, without any path, and characters
+		/// which are invalid in file names, control characters and characters with a special meaning in html are removed.
+		/// </summary>
+		/// <param name="fileName">The file name as sent by the browser.</param>
+		/// <returns>the sanitized file name, or 'attachment' if nothing usable is left</returns>
+		private static string SanitizeFileName(string fileName)
+		{
+			// Path.GetFileName only recognizes '\' as separator on Windows, so normalize it first.
+			var nameWithoutPath = Path.GetFileName((fileName ?? string.Empty).Replace('\\', '/'));
+			var charactersToRemove = new HashSet<char>(Path.GetInvalidFileNameChars()) {'<', '>', '"', '\'', '&', '`', '|', ':', '*', '?'};
+			var sanitized = new string(nameWithoutPath.Where(c => !char.IsControl(c) && !charactersToRemove.Contains(c)).ToArray()).Trim();
+			if(sanitized.Length > MaxFileNameLength)
+			{
+				// keep the extension, so the file is still recognized when downloaded
+				var extension = Path.GetExtension(sanitized);
+				if(extension.Length > 20)
+				{
+					extension = string.Empty;
+				}
+
+				sanitized = sanitized.Substring(0, MaxFileNameLength - extension.Length) + extension;
+			}
+
+			return string.IsNullOrWhiteSpace(sanitized) ? "attachment" : sanitized;
 		}
 	}
 }

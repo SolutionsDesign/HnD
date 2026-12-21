@@ -55,8 +55,9 @@ namespace SD.HnD.Gui.Classes
 				var matchingIPBan = SecurityGuiHelper.GetIPBanMatchingUserIPAddress(ipBans, HnDGeneralUtils.GetRemoteIPAddressAsIP4String(ipAddress));
 				if(matchingIPBan != null)
 				{
-					context.Response.StatusCode = (int)HttpStatusCode.Forbidden;
+					// banned: send the caller to the banned page and don't process the request any further.
 					context.Response.Redirect(ApplicationAdapter.GetVirtualRoot() + "banned.html");
+					return;
 				}
 			}
 

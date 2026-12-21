@@ -585,7 +585,7 @@
 				var messageid = button.data('messageid');
 				var attachmentid = button.data('attachmentid');
 				var filename = button.data('filename');
-				$('#confirmAttachmentDeleteModalFilename').html(filename);
+				$('#confirmAttachmentDeleteModalFilename').text(filename);
 				$('#confirmAttachmentDeleteFormActionSave').attr('value', $('#confirmAttachmentDeleteForm').attr('action'));
 				$('#confirmAttachmentDeleteForm').attr('action',
 					$('#confirmAttachmentDeleteForm').attr('action') + messageid + "/" + attachmentid);
