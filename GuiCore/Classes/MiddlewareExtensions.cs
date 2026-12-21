@@ -31,5 +31,11 @@ namespace SD.HnD.Gui.Classes
 		{
 			return builder.UseMiddleware<IPFilter>();
 		}
+
+
+		public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder builder)
+		{
+			return builder.UseMiddleware<SecurityHeaders>();
+		}
 	}
 }

@@ -359,7 +359,8 @@ namespace SD.HnD.Gui.Controllers
 					var (newThreadIdFromCall, newMessageId) = await ForumManager.CreateNewThreadInForumAsync(forumId, this.HttpContext.Session.GetUserID(),
 																											 newThreadData.ThreadSubject, newThreadData.MessageText,
 																											 messageAsHtml, userMayAddStickyThread && newThreadData.IsSticky,
-																											 this.Request.Host.Host, forum.DefaultSupportQueueID,
+																											 HnDGeneralUtils.GetRemoteIPAddressAsIP4String(this.HttpContext.Connection.RemoteIpAddress),
+																											 forum.DefaultSupportQueueID,
 																											 newThreadData.Subscribe);
 					newThreadId = newThreadIdFromCall;
 					ApplicationAdapter.InvalidateCachedNumberOfThreadsInSupportQueues();

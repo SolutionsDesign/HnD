@@ -22,6 +22,7 @@ using System;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
@@ -50,6 +51,10 @@ namespace SD.HnD.Gui
 	public class Startup
 	{
 		private readonly IConfiguration _configuration;
+		/// <summary>
+		/// Set to true once the database has been found to be initialized and correctly configured, so this isn't checked on every request.
+		/// </summary>
+		private static volatile bool _systemIsInitialized;
 
 
 		public Startup(IConfiguration configuration)
@@ -63,7 +68,13 @@ namespace SD.HnD.Gui
 		public void ConfigureServices(IServiceCollection services)
 		{
 			services.AddDistributedMemoryCache();
-			services.AddSession();
+			services.AddSession(options =>
+								{
+									options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+									options.Cookie.HttpOnly = true;
+									options.Cookie.IsEssential = true;
+								});
+			services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
 			services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 			services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
 			services.AddMemoryCache();
@@ -73,6 +84,10 @@ namespace SD.HnD.Gui
 								   options.LoginPath = "/Account/Login";
 								   options.LogoutPath = "/Account/Logout";
 								   options.Cookie.Name = "HnDAuthenticationCookie";
+								   options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+								   options.Cookie.HttpOnly = true;
+								   // validate the cookie regularly against the database, so password changes, bans and deletes end all sessions of a user.
+								   options.Events.OnValidatePrincipal = AuthenticationCookieValidator.ValidateAsync;
 							   });
 			services.AddResponseCaching();
 			ConfigureRateLimiting(services);
@@ -93,6 +108,7 @@ namespace SD.HnD.Gui
 		/// <param name="env"></param>
 		public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
 		{
+			app.UseSecurityHeaders();
 			if(env.IsDevelopment())
 			{
 				app.UseDeveloperExceptionPage();
@@ -100,6 +116,7 @@ namespace SD.HnD.Gui
 			else
 			{
 				app.UseExceptionHandler("/Error/500");
+				app.UseHsts();
 			}
 
 			// Rewrite webforms urls from old versions to urls for this version. We do that using a redirect and not a rewrite, as
@@ -161,6 +178,7 @@ namespace SD.HnD.Gui
 			// own middleware function to initialize session if required. 
 			app.Use(async (context, next) =>
 					{
+						await Startup.EnsureSessionBelongsToAuthenticatedUserAsync(context);
 						await Startup.InitializeSessionIfRequiredAsync(context);
 
 						await Startup.LogOutIfNeeded(context);
@@ -179,6 +197,12 @@ namespace SD.HnD.Gui
 
 		private static async Task RedirectToInitIfRequired(HttpContext context)
 		{
+			if(_systemIsInitialized)
+			{
+				// checked before, no need to check again
+				return;
+			}
+
 			// check if there's an anonymous user in the database
 			var anonymous = await UserGuiHelper.GetUserAsync(0); // use hardcoded 0 id. This also makes sure a misconfigured db isn't used further.
 			if(anonymous == null)
@@ -193,6 +217,40 @@ namespace SD.HnD.Gui
 					// Misconfigured.
 					context.Request.Path = ApplicationAdapter.GetVirtualRoot() + "Error/1337";
 				}
+				else
+				{
+					// initialized and correctly configured, this won't change while the application runs
+					_systemIsInitialized = true;
+				}
+			}
+		}
+
+
+		/// <summary>
+		/// Makes sure the user data in the session belongs to the user in the authentication cookie. If it doesn't, e.g. because the cookie expired or
+		/// was rejected, or the session was started for someone else, the session is cleared, so it's initialized again for the current user.
+		/// If the cookie contains a user while the session (initialized from that cookie) doesn't, the user is banned or deleted and the cookie is
+		/// signed out as well.
+		/// </summary>
+		private static async Task EnsureSessionBelongsToAuthenticatedUserAsync(HttpContext context)
+		{
+			if(context?.Session == null || context.Session.GetInt32(SessionKeys.SessionInitialized) != 1)
+			{
+				// not initialized yet, will be initialized for the current user
+				return;
+			}
+
+			var userIdInCookie = AuthenticationCookieValidator.GetUserID(context.User);
+			if(context.Session.GetUserID() == userIdInCookie)
+			{
+				return;
+			}
+
+			context.Session.Clear();
+			if(userIdInCookie > 0)
+			{
+				await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+				context.User = new ClaimsPrincipal(new ClaimsIdentity());
 			}
 		}
 

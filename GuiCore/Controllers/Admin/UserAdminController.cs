@@ -63,7 +63,7 @@ namespace SD.HnD.Gui.Controllers
 		public async Task<ActionResult> EditUserInfo_Find(ActionWithUserSearchData data)
 		{
 			return await ActionWithUserSearch_FindAsync(d => Task.FromResult(new ActionWithUserSearchData(d)), data.FindUserData, "Manage profile",
-														"EditUserInfo_UserSelected", "EditUserInfo_Find", "~/Views/Admin/EditUserInfo_Search.cshtml", false);
+														"EditUserInfo_UserSelected", "EditUserInfo_Find", "~/Views/Admin/EditUserInfo_Search.cshtml", true);
 		}
 
 
@@ -93,9 +93,9 @@ namespace SD.HnD.Gui.Controllers
 			}
 
 			var user = await UserGuiHelper.GetUserAsync(data.FindUserData.SelectedUserIDs.FirstOrDefault());
-			if(user == null)
+			if(user == null || IsProtectedUser(user.UserID))
 			{
-				// not found
+				// not found or not allowed
 				return RedirectToAction("Index", "Home");
 			}
 
@@ -141,15 +141,23 @@ namespace SD.HnD.Gui.Controllers
 				return View("~/Views/Admin/EditUserInfo.cshtml", data);
 			}
 
+			if(IsProtectedUser(data.UserId))
+			{
+				// Anonymous, Admin and the current user can't be changed here.
+				return RedirectToAction("Index", "Home");
+			}
+
 			data.Sanitize();
 			data.StripProtocolsFromUrls();
 			bool result = false;
 			var user = await UserGuiHelper.GetUserAsync(data.UserId);
 			if(user != null)
 			{
+				// Roles are only changed if the current user has the right to manage security, otherwise the roles of the user are kept as they are.
+				var roleIDsToSet = this.HttpContext.Session.HasSystemActionRight(ActionRights.SecurityManagement) ? data.RoleIDs : null;
 				result = await UserManager.UpdateUserProfileAsync(data.UserId, data.DateOfBirth, data.EmailAddress, user.EmailAddressIsPublic ?? false, data.IconURL,
 																  data.Location, data.Occupation, data.NewPassword, data.Signature, data.Website, data.UserTitleId,
-																  user.AutoSubscribeToThread, user.DefaultNumberOfMessagesPerPage, data.IsBanned, data.RoleIDs);
+																  user.AutoSubscribeToThread, user.DefaultNumberOfMessagesPerPage, data.IsBanned, roleIDsToSet);
 			}
 
 			data.InfoEdited = result;
@@ -266,6 +274,12 @@ namespace SD.HnD.Gui.Controllers
 			}
 
 			int userIdToDelete = data.FindUserData.SelectedUserIDs.FirstOrDefault();
+			if(IsProtectedUser(userIdToDelete))
+			{
+				// Anonymous, Admin and the current user can't be deleted.
+				return RedirectToAction("Index", "Home");
+			}
+
 			var user = await UserGuiHelper.GetUserAsync(userIdToDelete);
 			bool result = await UserManager.DeleteUserAsync(userIdToDelete);
 			if(result)
@@ -395,6 +409,12 @@ namespace SD.HnD.Gui.Controllers
 			}
 
 			int userIdToToggleBanFlagOf = data.FindUserData.SelectedUserIDs.FirstOrDefault();
+			if(IsProtectedUser(userIdToToggleBanFlagOf))
+			{
+				// Anonymous, Admin and the current user can't be banned.
+				return RedirectToAction("Index", "Home");
+			}
+
 			var (toggleResult, newBanFlagValue) = await UserManager.ToggleBanFlagValueAsync(userIdToToggleBanFlagOf);
 			if(newBanFlagValue)
 			{
@@ -444,6 +464,16 @@ namespace SD.HnD.Gui.Controllers
 		}
 
 
+		/// <summary>
+		/// Checks whether the user with the id specified can't be the target of a user management action: Anonymous (0), Admin (1) and the
+		/// currently logged in user.
+		/// </summary>
+		private bool IsProtectedUser(int userId)
+		{
+			return userId < 2 || userId == this.HttpContext.Session.GetUserID();
+		}
+
+
 		private void FilterFoundUsers(FindUserData toFilter)
 		{
 			if(toFilter?.FoundUsers == null)
@@ -452,11 +482,10 @@ namespace SD.HnD.Gui.Controllers
 			}
 
 			// filter out the currently logged in user, admin (1) and anonymous (0)
-			var loggedInUserId = this.HttpContext.Session.GetUserID();
 			var toRemove = new List<UserEntity>();
 			foreach(var e in toFilter.FoundUsers)
 			{
-				if(e.UserID < 2 || e.UserID == loggedInUserId)
+				if(IsProtectedUser(e.UserID))
 				{
 					toRemove.Add(e);
 				}
@@ -487,7 +516,7 @@ namespace SD.HnD.Gui.Controllers
 																		string nextActionNameInvalidSearchData, string viewName, bool filterOutFixedUsers,
 																		int roleIDWhichUsersToExclude = 0)
 		{
-			if(!this.HttpContext.Session.HasSystemActionRights() || !this.HttpContext.Session.HasSystemActionRight(ActionRights.SystemManagement))
+			if(!this.HttpContext.Session.HasSystemActionRights() || !this.HttpContext.Session.HasSystemActionRight(ActionRights.UserManagement))
 			{
 				return RedirectToAction("Index", "Home");
 			}

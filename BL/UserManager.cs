@@ -403,7 +403,7 @@ namespace SD.HnD.BL
 
 			if(!string.IsNullOrWhiteSpace(password))
 			{
-				user.Password = HnDGeneralUtils.HashPassword(password, performPreMD5Hashing: true);
+				user.Password = HnDGeneralUtils.HashPassword(password);
 			}
 
 			user.Signature = signature;
@@ -493,7 +493,7 @@ namespace SD.HnD.BL
 						  };
 
 			var password = HnDGeneralUtils.GenerateRandomPassword();
-			newUser.Password = HnDGeneralUtils.HashPassword(password, performPreMD5Hashing: true);
+			newUser.Password = HnDGeneralUtils.HashPassword(password);
 
 			//Preferences
 			newUser.AutoSubscribeToThread = autoSubscribeThreads;
@@ -545,7 +545,7 @@ namespace SD.HnD.BL
 					return false;
 				}
 
-				user.Password = HnDGeneralUtils.HashPassword(newPassword, performPreMD5Hashing: true);
+				user.Password = HnDGeneralUtils.HashPassword(newPassword);
 				var uow = new UnitOfWork2();
 				uow.AddForSave(user);
 				uow.AddForDelete(passwordResetToken);

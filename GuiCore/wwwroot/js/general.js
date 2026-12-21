@@ -1,4 +1,12 @@
 ﻿/* general javascript for site functionality */
+// jsGrid inserts a cell value as html by default. Insert it as text, so values like nicknames can't inject html in the admin grids. 
+// Fields with their own itemTemplate (e.g. checkbox, control) aren't affected.
+if (window.jsGrid) {
+	jsGrid.Field.prototype.itemTemplate = function (value) {
+		return $("<span>").text(value === null || value === undefined ? "" : value);
+	};
+}
+
 // initialize the tooltips
 $(function () {
 	$('[data-toggle="tooltip"]').tooltip();

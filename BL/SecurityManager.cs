@@ -66,6 +66,14 @@ namespace SD.HnD.BL
 		}
 		#endregion
 
+		#region Members
+		/// <summary>
+		/// Hash of a random password. A login for a nickname which doesn't exist is compared against it, so the time it takes to reject the
+		/// login doesn't reveal whether the nickname exists.
+		/// </summary>
+		private static readonly Lazy<string> _dummyPasswordHash = new Lazy<string>(() => HnDGeneralUtils.HashPassword(Guid.NewGuid().ToString()));
+		#endregion
+
 
 		/// <summary>
 		/// Audits the login of the user with the id specified.
@@ -558,31 +566,39 @@ namespace SD.HnD.BL
 
 				if(!fetchResult)
 				{
-					// not found. Simply return that the user has specified a wrong username/password combination. 
+					// not found. Simply return that the user has specified a wrong username/password combination. Hash the password anyway, so
+					// this takes as long as a login for an existing user.
+					HnDGeneralUtils.ComparePbkdf2HashedPassword(_dummyPasswordHash.Value, password);
 					return (AuthenticateResult.WrongUsernamePassword, user);
 				}
 
-				// user was found. If the user is banned we're done here
+				// check password and UserID. We disallow the user with id 0 to login as that's the anonymous coward ID for a user not logged in.
+				if(user.UserID == Globals.UserIDToDenyLogin || !HnDGeneralUtils.ComparePbkdf2HashedPassword(user.Password, password))
+				{
+					// something was wrong, report wrong authentication combination
+					return (AuthenticateResult.WrongUsernamePassword, user);
+				}
+
+				// correct username/password combination. Only now report a ban, so the ban status of an account is only visible to its owner.
 				if(user.IsBanned)
 				{
 					return (AuthenticateResult.IsBanned, user);
 				}
 
-				// check password and UserID. We disallow the user with id 0 to login as that's the anonymous coward ID for a user not logged in.
-				if(user.UserID != Globals.UserIDToDenyLogin && HnDGeneralUtils.ComparePbkdf2HashedPassword(user.Password, password))
+				if(HnDGeneralUtils.PasswordHashNeedsUpgrade(user.Password))
 				{
-					// correct username/password combination
-					// delete any password reset tokens
-					await adapter.DeleteEntitiesDirectlyAsync(typeof(PasswordResetTokenEntity),
-															  new RelationPredicateBucket(PasswordResetTokenFields.UserID.Equal(user.UserID)))
-								 .ConfigureAwait(false);
-
-					// all ok
-					return (AuthenticateResult.AllOk, user);
+					// stored in the legacy format, replace it with a hash in the current format now we have the password.
+					user.Password = HnDGeneralUtils.HashPassword(password);
+					await adapter.SaveEntityAsync(user).ConfigureAwait(false);
 				}
 
-				// something was wrong, report wrong authentication combination
-				return (AuthenticateResult.WrongUsernamePassword, user);
+				// delete any password reset tokens
+				await adapter.DeleteEntitiesDirectlyAsync(typeof(PasswordResetTokenEntity),
+														  new RelationPredicateBucket(PasswordResetTokenFields.UserID.Equal(user.UserID)))
+							 .ConfigureAwait(false);
+
+				// all ok
+				return (AuthenticateResult.AllOk, user);
 			}
 		}
 

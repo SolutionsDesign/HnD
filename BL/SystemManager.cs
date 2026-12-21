@@ -96,7 +96,7 @@ namespace SD.HnD.BL
 				return;
 			}
 
-			var passwordHashed = HnDGeneralUtils.HashPassword(newAdminPassword, performPreMD5Hashing: true);
+			var passwordHashed = HnDGeneralUtils.HashPassword(newAdminPassword);
 			using(var adapter = new DataAccessAdapter())
 			{
 				await ActionProcedures.InstallAsync(emailAddress, passwordHashed, adapter, CancellationToken.None);

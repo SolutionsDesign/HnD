@@ -61,6 +61,9 @@ namespace SD.HnD.Gui.Models
 		public virtual string NickName { get; set; }
 		[DataType(DataType.Password)]
 		[StringLength(100)]
+		public string CurrentPassword { get; set; }
+		[DataType(DataType.Password)]
+		[StringLength(100)]
 		[MinLength(8)]
 		public string NewPassword { get; set; }
 		[DataType(DataType.Password)]

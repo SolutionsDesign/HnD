@@ -145,6 +145,7 @@ namespace SD.HnD.Gui
 												Expires = new DateTimeOffset(DateTime.Now.AddYears(1)),
 												Path = "/",
 												SameSite = SameSiteMode.Lax,
+												Secure = true,
 												HttpOnly = true // no js accessibility
 											});
 

@@ -175,6 +175,23 @@ namespace SD.HnD.Gui.Controllers
 			}
 
 			data.Sanitize();
+			var user = await UserGuiHelper.GetUserAsync(userID);
+			if(user == null)
+			{
+				// not found
+				return RedirectToAction("Index", "Home");
+			}
+
+			// Changing the password or the email address requires the current password, so someone who gets hold of a logged in session can't
+			// take over the account permanently. The email address is stored html encoded, so decode it before comparing.
+			var passwordChanged = !string.IsNullOrWhiteSpace(data.NewPassword);
+			var emailAddressChanged = string.Compare(WebUtility.HtmlDecode(user.EmailAddress), data.EmailAddress, StringComparison.OrdinalIgnoreCase) != 0;
+			if((passwordChanged || emailAddressChanged) && !HnDGeneralUtils.ComparePbkdf2HashedPassword(user.Password, data.CurrentPassword))
+			{
+				ModelState.AddModelError(nameof(EditProfileData.CurrentPassword), "Please specify your current password to change your password or email address.");
+				return View(data);
+			}
+
 			data.StripProtocolsFromUrls();
 			var result = await UserManager.UpdateUserProfileAsync(userID, data.DateOfBirth, data.EmailAddress, data.EmailAddressIsPublic, data.IconURL, data.Location,
 																  data.Occupation, data.NewPassword, data.Signature, data.Website, this.HttpContext.Session.GetUserTitleID(),
@@ -182,6 +199,16 @@ namespace SD.HnD.Gui.Controllers
 			if(result)
 			{
 				this.HttpContext.Session.UpdateUserSettings(data);
+				if(passwordChanged)
+				{
+					// The password is part of the security stamp in the authentication cookie, so the current cookie is no longer valid. Issue a new
+					// one, so this session stays logged in. Other sessions of this user are logged out.
+					var updatedUser = await UserGuiHelper.GetUserAsync(userID);
+					var currentAuthentication = await this.HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+					await this.HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, AuthenticationCookieValidator.CreatePrincipal(updatedUser),
+													   currentAuthentication?.Properties);
+				}
+
 				return RedirectToAction("ViewProfile", "User", new {userId = userID});
 			}
 
@@ -391,17 +418,18 @@ namespace SD.HnD.Gui.Controllers
 					_cache.ClearFailedLoginAttempts(data.NickName);
 
 					// authenticated
-					// Save session cacheable data
+					// Save session cacheable data. Start with a clean session, so nothing from before the login (or planted by someone else) is kept.
+					this.HttpContext.Session.Clear();
 					await this.HttpContext.Session.LoadUserSessionDataAsync(user);
+					this.HttpContext.Session.SetInt32(SessionKeys.SessionInitialized, 1);
 
 					// update last visit date in db
 					await UserManager.UpdateLastVisitDateForUserAsync(user.UserID);
 
 					// done
-					var claims = new List<Claim> {new Claim(ClaimTypes.Name, user.NickName)};
-					var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 					var authProperties = new AuthenticationProperties() {IsPersistent = data.RememberMe};
-					await this.HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity), authProperties);
+					await this.HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, AuthenticationCookieValidator.CreatePrincipal(user),
+													   authProperties);
 
 					// Audit the login action, if it was defined to be logged for this role.
 					if(this.HttpContext.Session.CheckIfNeedsAuditing(AuditActions.AuditLogin))

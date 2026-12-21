@@ -88,6 +88,11 @@ namespace SD.HnD.Gui.Controllers
 				return result;
 			}
 
+			if(!this.HttpContext.Session.CanPerformForumActionRight(thread.ForumID, ActionRights.EditThreadMemo))
+			{
+				return RedirectToAction("Index", "Home");
+			}
+
 			var forum = await _cache.GetForumAsync(thread.ForumID);
 			if(forum == null)
 			{
@@ -126,6 +131,11 @@ namespace SD.HnD.Gui.Controllers
 			if(result != null)
 			{
 				return result;
+			}
+
+			if(!this.HttpContext.Session.CanPerformForumActionRight(thread.ForumID, ActionRights.EditThreadMemo))
+			{
+				return RedirectToAction("Index", "Home");
 			}
 
 			if(submitButton == "Post")

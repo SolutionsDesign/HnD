@@ -41,6 +41,11 @@
 						<span id="nickName" class="form-control-static">@Model.NickName</span>
 					</div>
 					<div class="form-group">
+						@Html.LabelFor(m => m.CurrentPassword, "Current password (required to change your password or email address)", new {@class = "control-label above-control"})
+						@Html.PasswordFor(m => m.CurrentPassword, new {@class = "form-control", placeholder = " Current password", autocomplete = "current-password"})
+						@Html.ValidationMessageFor(m => m.CurrentPassword, "", new {@class = "text-danger"})
+					</div>
+					<div class="form-group">
 						@Html.LabelFor(m => m.NewPassword, "New password", new {@class = "control-label above-control"})
 						@Html.PasswordFor(m => m.NewPassword, new {@class = "form-control", placeholder = " New password"})
 						@Html.ValidationMessageFor(m => m.NewPassword, "", new {@class = "text-danger"})

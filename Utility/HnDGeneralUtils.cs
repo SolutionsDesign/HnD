@@ -58,9 +58,18 @@ namespace SD.HnD.Utility
 		/// </summary>
 		private static readonly RNGCryptoServiceProvider _rng = new RNGCryptoServiceProvider();
 		/// <summary>
-		/// The default number of iterations to use for hashing a password. 
+		/// The number of iterations used for hashing a password in the legacy format (no prefix, MD5 pre-hashed password). Only used for verifying existing hashes.
 		/// </summary>
-		private static readonly int Pbkdf2Iterations = 10000;
+		private static readonly int LegacyPbkdf2Iterations = 10000;
+		/// <summary>
+		/// The number of iterations used for hashing a password in the current format (OWASP recommendation for PBKDF2-HMAC-SHA512).
+		/// </summary>
+		private static readonly int Pbkdf2Iterations = 210000;
+		/// <summary>
+		/// The prefix of a password hash in the current format: the Pbkdf2 hash of the UTF-8 password, without MD5 pre-hashing. Hashes without this prefix
+		/// are in the legacy format.
+		/// </summary>
+		private static readonly string CurrentPasswordHashPrefix = "v2:";
 		/// <summary>
 		/// The characters a generated password consists of.
 		/// </summary>
@@ -148,33 +157,31 @@ namespace SD.HnD.Utility
 
 
 		/// <summary>
-		/// Hashes the passed in string with a random salt using the Pbkdf2 hashing algorithm using HMAC SHA512. The salt is embedded
-		/// into the result which is then Base64 encoded as a string. 
+		/// Hashes the passed in password with a random salt using the Pbkdf2 hashing algorithm using HMAC SHA512. The salt is embedded
+		/// into the result which is then Base64 encoded as a string and prefixed with the format version.
 		/// </summary>
-		/// <param name="password">The string to hash. If this string is already an MD5, basd64 encoded hash, set performPreMD5Hashing to false</param>
-		/// <param name="performPreMD5Hashing">Old versions of HnD used MD5 hashed passwords and to migrate these to Pbkdf2 we rehashed the MD5Hashed variants.
-		/// To signal the passed in password is already an MD5 base64 hash, this flag has to be false. If the password is the plain password as specified
-		/// by the user, this flag has to be true. </param>
-		/// <returns>the base64 encoded byte array which contains the salt and the hash and which is ready to be saved in the database</returns>
-		public static string HashPassword(string password, bool performPreMD5Hashing)
+		/// <param name="password">The plain password as specified by the user.</param>
+		/// <returns>the prefixed, base64 encoded byte array which contains the salt and the hash and which is ready to be saved in the database</returns>
+		public static string HashPassword(string password)
 		{
 			var salt = new byte[PasswordSaltLengthBytes];
 			_rng.GetBytes(salt);
-			var resultAsByteArray = HnDGeneralUtils.PerformPbkdf2Hashing(password, salt, performPreMD5Hashing);
-			return Convert.ToBase64String(resultAsByteArray);
+			var resultAsByteArray = HnDGeneralUtils.PerformPbkdf2Hashing(password, salt, Pbkdf2Iterations);
+			return CurrentPasswordHashPrefix + Convert.ToBase64String(resultAsByteArray);
 		}
 
 
 		/// <summary>
-		/// Compares the passed in password with whether it's encoded in the passed in base64Hash. It does this by first decoding the base64 hash
+		/// Compares the passed in password with whether it's encoded in the passed in hash. It does this by first decoding the base64 hash
 		/// then obtaining the salt from that array, Pbkdf2 hashing the password specified with that salt and then comparing the bytes obtained with the 
+		/// hash bytes. Both the current format and the legacy format (MD5 pre-hashed password) are supported.
 		/// </summary>
-		/// <param name="base64Hash">the base64 encoded byte array which contains the salt and the hash</param>
+		/// <param name="storedHash">the hash as stored in the database</param>
 		/// <param name="password">The plain password to compare. This isn't an MD5 hashed variant, but a password specified by the user. </param>
-		/// <returns></returns>
-		public static bool ComparePbkdf2HashedPassword(string base64Hash, string password)
+		/// <returns>true if the password matches the hash, false otherwise</returns>
+		public static bool ComparePbkdf2HashedPassword(string storedHash, string password)
 		{
-			if(string.IsNullOrWhiteSpace(base64Hash))
+			if(string.IsNullOrWhiteSpace(storedHash))
 			{
 				return false;
 			}
@@ -184,8 +191,19 @@ namespace SD.HnD.Utility
 				return false;
 			}
 
-			byte[] base64HashAsByteArray = Convert.FromBase64String(base64Hash);
-			if(base64HashAsByteArray.Length < (PasswordSaltLengthBytes + Pbkdf2HashLengthBytes))
+			var isCurrentFormat = storedHash.StartsWith(CurrentPasswordHashPrefix, StringComparison.Ordinal);
+			var base64Hash = isCurrentFormat ? storedHash.Substring(CurrentPasswordHashPrefix.Length) : storedHash;
+			byte[] base64HashAsByteArray;
+			try
+			{
+				base64HashAsByteArray = Convert.FromBase64String(base64Hash);
+			}
+			catch(FormatException)
+			{
+				return false;
+			}
+
+			if(base64HashAsByteArray.Length != (PasswordSaltLengthBytes + Pbkdf2HashLengthBytes))
 			{
 				// length of the byte array is wrong. 
 				return false;
@@ -194,22 +212,31 @@ namespace SD.HnD.Utility
 			var salt = new byte[PasswordSaltLengthBytes];
 			Array.Copy(base64HashAsByteArray, 0, salt, 0, PasswordSaltLengthBytes);
 
-			// we have to prehash with MD5 as the password passed in is a plain text password.
-			byte[] passwordPbkdf2Hashed = PerformPbkdf2Hashing(password, salt, performPreMD5Hashing: true);
+			// legacy hashes are hashes of the MD5 hash of the password, as old versions of HnD stored MD5 hashes.
+			var passwordPbkdf2Hashed = isCurrentFormat
+				? PerformPbkdf2Hashing(password, salt, Pbkdf2Iterations)
+				: PerformPbkdf2Hashing(HnDGeneralUtils.CreateMD5HashedBase64String(password), salt, LegacyPbkdf2Iterations);
 
-			// now we compare the arrays. We can suffice with comparing the hashed bytes however.
-			// base64HashAsBytes.Length is >= PasswordSaltLengthBytes, see above, so setting this to true is safe, it always iterates at least once.
-			bool areEqual = true;
+			// now we compare the hashed bytes, in constant time so the time taken doesn't reveal how many bytes matched.
+			var differences = 0;
 			for(int i = PasswordSaltLengthBytes; i < base64HashAsByteArray.Length; i++)
 			{
-				areEqual &= (passwordPbkdf2Hashed[i] == base64HashAsByteArray[i]);
-				if(!areEqual)
-				{
-					break;
-				}
+				differences |= passwordPbkdf2Hashed[i] ^ base64HashAsByteArray[i];
 			}
 
-			return areEqual;
+			return differences == 0;
+		}
+
+
+		/// <summary>
+		/// Checks whether the stored hash specified is in the legacy format, and should be replaced with a hash in the current format
+		/// after a successful login.
+		/// </summary>
+		/// <param name="storedHash">the hash as stored in the database</param>
+		/// <returns>true if the hash should be upgraded, false otherwise</returns>
+		public static bool PasswordHashNeedsUpgrade(string storedHash)
+		{
+			return string.IsNullOrEmpty(storedHash) || !storedHash.StartsWith(CurrentPasswordHashPrefix, StringComparison.Ordinal);
 		}
 
 
@@ -331,20 +358,16 @@ namespace SD.HnD.Utility
 
 
 		/// <summary>
-		/// 
+		/// Hashes the string specified with Pbkdf2 using HMAC SHA512.
 		/// </summary>
-		/// <param name="password">The string to hash. If this string is already an MD5, basd64 encoded hash, set performPreMD5Hashing to false</param>
+		/// <param name="passwordToHash">The string to hash: the plain password for the current format, the MD5 base64 hash of the password for the legacy format.</param>
 		/// <param name="salt">the byte array with the rng produced salt to use for hashing the password specified</param>
-		/// <param name="performPreMD5Hashing">Old versions of HnD used MD5 hashed passwords and to migrate these to Pbkdf2 we rehashed the MD5Hashed variants.
-		///     To signal the passed in password is already an MD5 base64 hash, this flag has to be false. If the password is the plain password as specified
-		///     by the user, this flag has to be true. </param>
+		/// <param name="iterations">The number of Pbkdf2 iterations to use.</param>
 		/// <returns>byte array with the salt in the lower indexes and the pbkdf2 hash bytes in the higher indexes</returns>
-		private static byte[] PerformPbkdf2Hashing(string password, byte[] salt, bool performPreMD5Hashing)
+		private static byte[] PerformPbkdf2Hashing(string passwordToHash, byte[] salt, int iterations)
 		{
-			// see if we need to pre-hash the passed in string. See note above.
-			var passwordToHash = performPreMD5Hashing ? HnDGeneralUtils.CreateMD5HashedBase64String(password) : password;
 			var prf = KeyDerivationPrf.HMACSHA512;
-			byte[] hashedPassword = KeyDerivation.Pbkdf2(passwordToHash, salt, prf, Pbkdf2Iterations, Pbkdf2HashLengthBytes);
+			byte[] hashedPassword = KeyDerivation.Pbkdf2(passwordToHash, salt, prf, iterations, Pbkdf2HashLengthBytes);
 
 			// create a byte array with both the salt (in the lower indices) and the hashed result (higher indices) and base64 encode that as a single string. 
 			// [<salt> (PasswordSaltLengthBytes in length) | <Pbkdf2 hashed pwd bytes> (Pbkdf2HashLengthBytes in length]

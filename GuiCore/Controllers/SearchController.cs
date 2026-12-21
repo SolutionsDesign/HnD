@@ -27,6 +27,7 @@ using Microsoft.Extensions.Caching.Memory;
 using SD.HnD.BL;
 using SD.HnD.DALAdapter.TypedListClasses;
 using SD.HnD.Gui.Models;
+using SD.LLBLGen.Pro.ORMSupportClasses;
 
 namespace SD.HnD.Gui.Controllers
 {
@@ -52,7 +53,7 @@ namespace SD.HnD.Gui.Controllers
 		[HttpGet]
 		public async Task<ActionResult> AdvancedSearch()
 		{
-			var allAccessibleForumIDs = this.HttpContext.Session.GetForumsWithActionRight(ActionRights.AccessForum).ToHashSet();
+			var allAccessibleForumIDs = GetAccessibleForumIDs();
 			var allForumsWithSectionNames = await ForumGuiHelper.GetAllForumsWithSectionNamesAsync();
 			var viewData = new AdvancedSearchUIData()
 						   {
@@ -77,7 +78,7 @@ namespace SD.HnD.Gui.Controllers
 				return RedirectToAction("Index", "Home");
 			}
 
-			var allAccessibleForums = this.HttpContext.Session.GetForumsWithActionRight(ActionRights.AccessForum).ToHashSet();
+			var allAccessibleForums = GetAccessibleForumIDs();
 			var forumsToSearch = new List<int>();
 			if(searchData.TargetForums == null || searchData.TargetForums.Count <= 0)
 			{
@@ -120,7 +121,7 @@ namespace SD.HnD.Gui.Controllers
 				return RedirectToAction("Index", "Home");
 			}
 
-			await PerformSearchAsync(searchParameters, this.HttpContext.Session.GetForumsWithActionRight(ActionRights.AccessForum),
+			await PerformSearchAsync(searchParameters, GetAccessibleForumIDs().ToList(),
 									 SearchResultsOrderSetting.LastPostDateDescending, SearchResultsOrderSetting.ForumAscending,
 									 SearchTarget.MessageTextAndThreadSubject);
 
@@ -137,7 +138,7 @@ namespace SD.HnD.Gui.Controllers
 				return RedirectToAction("Index", "Home");
 			}
 
-			var allAccessibleForums = this.HttpContext.Session.GetForumsWithActionRight(ActionRights.AccessForum).ToHashSet();
+			var allAccessibleForums = GetAccessibleForumIDs();
 			if(!allAccessibleForums.Contains(forumId))
 			{
 				return RedirectToAction("Index", "Home");
@@ -160,7 +161,7 @@ namespace SD.HnD.Gui.Controllers
 		{
 			var forumIDs = this.Request.Query["ForumID"];
 			var forumIDsToSearchIn = new List<int>();
-			var allAccessibleForumIDs = this.HttpContext.Session.GetForumsWithActionRight(ActionRights.AccessForum).ToHashSet();
+			var allAccessibleForumIDs = GetAccessibleForumIDs();
 			if(forumIDs.Count <= 0)
 			{
 				forumIDsToSearchIn.AddRange(allAccessibleForumIDs);
@@ -251,10 +252,28 @@ namespace SD.HnD.Gui.Controllers
 											  SearchResultsOrderSetting orderSecondElement, SearchTarget targetToSearch)
 		{
 			var searchTerms = searchParameters.Length > 1024 ? searchParameters.Substring(0, 1024) : searchParameters;
-			var results = await Searcher.DoSearchAsync(searchTerms, forumIDs, orderFirstElement, orderSecondElement,
-													   this.HttpContext.Session.GetForumsWithActionRight(ActionRights.ViewNormalThreadsStartedByOthers),
-													   this.HttpContext.Session.GetUserID(), targetToSearch);
+			var results = new List<SearchResultRow>();
+			if(forumIDs != null && forumIDs.Count > 0)
+			{
+				try
+				{
+					results = await Searcher.DoSearchAsync(searchTerms, forumIDs, orderFirstElement, orderSecondElement,
+														   this.HttpContext.Session.GetForumsWithActionRight(ActionRights.ViewNormalThreadsStartedByOthers),
+														   this.HttpContext.Session.GetUserID(), targetToSearch);
+				}
+				catch(ORMQueryExecutionException)
+				{
+					// search terms the full text search syntax doesn't accept, e.g. a lone operator. Report no results instead of an error page.
+				}
+			}
+
 			this.HttpContext.Session.AddSearchTermsAndResults(_cache, searchTerms, results);
+		}
+
+
+		private HashSet<int> GetAccessibleForumIDs()
+		{
+			return (this.HttpContext.Session.GetForumsWithActionRight(ActionRights.AccessForum) ?? new List<int>()).ToHashSet();
 		}
 	}
 }

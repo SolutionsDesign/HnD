@@ -149,7 +149,7 @@ namespace SD.HnD.Gui.Controllers
 		[ValidateAntiForgeryToken]
 		public async Task<ActionResult> RemoveUserFromRole([FromBody] RemoveUserFromRoleData data)
 		{
-			if(!this.HttpContext.Session.HasSystemActionRights() || !this.HttpContext.Session.HasSystemActionRight(ActionRights.SystemManagement))
+			if(!this.HttpContext.Session.HasSystemActionRights() || !this.HttpContext.Session.HasSystemActionRight(ActionRights.SecurityManagement))
 			{
 				return RedirectToAction("Index", "Home");
 			}
