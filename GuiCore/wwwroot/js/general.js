@@ -55,6 +55,14 @@ $(document).ready(function () {
 	}
 });
 
+// Logout has to be a POST with the anti forgery token, so the logout links submit the logout form in the header.
+$(function () {
+	$('.logout-link').on('click', function (e) {
+		e.preventDefault();
+		$('#logoutForm').submit();
+	});
+});
+
 // Used for injecting the CSRF anti forgery token in an Ajax call. requires an empty form on the page with an anti forgery token.
 function injectToken(data) {
 	data.__RequestVerificationToken = $('#__AjaxAntiForgeryForm input[name=__RequestVerificationToken]').val();

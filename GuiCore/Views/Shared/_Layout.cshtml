@@ -53,7 +53,7 @@
 							@if(Context.User.Identity.IsAuthenticated)
 							{
 								<li>
-					                @using(Html.BeginForm("Logout", "Account", FormMethod.Post))
+					                @using(Html.BeginForm("Logout", "Account", FormMethod.Post, new {id = "logoutForm"}))
 					                {
 										@Html.AntiForgeryToken()
 						                <input type="submit" value="Log out" style="line-height: 20px;padding: 15px;border: 0" class="btn-link"/>
@@ -131,7 +131,7 @@
 											<a href="~/Account/Edit/">My Profile</a>
 										</li>
 										<li>
-											<a href="~/Account/Logout">Logout</a>
+											<a href="#" class="logout-link">Logout</a>
 										</li>
 									</ul>
 								</li>
@@ -168,7 +168,7 @@
 								@if(Context.User.Identity.IsAuthenticated)
 								{
 									<li>
-										<a href="~/Account/Logout">Log out</a>
+										<a href="#" class="logout-link">Log out</a>
 									</li>
 								}
 								else
