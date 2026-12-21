@@ -46,7 +46,7 @@
 @section scripts
 {
 	<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jsgrid/1.5.3/jsgrid.min.js"></script>
-	<script>
+	<script nonce="@Context.GetCspNonce()">
         $(function() {
             $("#jsGrid").jsGrid({
                 height: "auto",

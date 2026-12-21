@@ -50,17 +50,17 @@
 				<div class="form-group">
 					@Html.LabelFor(m => m.RoleID, "Role", new {@class = "control-label above-control"})
 					@Html.DropDownListFor(m => m.RoleID, @Model.AvailableRoles.Select(r => new SelectListItem(r.RoleDescription, r.RoleID.ToString())), 
-										  new {@class = "form-control", onchange="getActionRightsForSelection();"})
+										  new {@class = "form-control"})
 				</div>
 				<div class="form-group">
 					@Html.LabelFor(m => m.ForumID, "Forum", new {@class = "control-label above-control"})
 					@Html.DropDownListFor(m => m.ForumID, @Model.AvailableForums.Select(af => new SelectListItem(af.SectionName + " | " + af.ForumName, af.ForumID.ToString())), 
-										  new {@class = "form-control", onchange="getActionRightsForSelection();"})
+										  new {@class = "form-control"})
 				</div>
 				<div class="caption"><span>Available action rights for this combination</span></div>
 				<div class="form-group">
-					<button type="button" class="btn btn-default" id="CheckAllButton" onclick="doCheckUncheckRights(true);">Check all</button>&nbsp;&nbsp;
-					<button type="button" class="btn btn-default" id="CheckNoneButton" onclick="doCheckUncheckRights(false);">Check none</button>
+					<button type="button" class="btn btn-default" id="CheckAllButton">Check all</button>&nbsp;&nbsp;
+					<button type="button" class="btn btn-default" id="CheckNoneButton">Check none</button>
 				</div>	
 				<div class="form-group">
 					@foreach(var actionRight in Model.AvailableActionRights)
@@ -81,7 +81,13 @@
 </div>
 @section scripts
 {
-	<script>
+	<script nonce="@Context.GetCspNonce()">
+		$(function() {
+			$("#RoleID, #ForumID").on("change", function() { getActionRightsForSelection(); });
+			$("#CheckAllButton").on("click", function() { doCheckUncheckRights(true); });
+			$("#CheckNoneButton").on("click", function() { doCheckUncheckRights(false); });
+		});
+
 		function doCheckUncheckRights(newValue)
 		{
 			var allRightsCheckboxes = document.getElementsByName("ActionRightsSet");

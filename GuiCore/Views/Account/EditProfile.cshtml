@@ -1,4 +1,5 @@
-﻿@using Microsoft.AspNetCore.Mvc.Rendering
+﻿@using SD.HnD.Gui
+@using Microsoft.AspNetCore.Mvc.Rendering
 @model SD.HnD.Gui.Models.EditProfileData
 
 @{
@@ -120,7 +121,7 @@
 </div>
 @section scripts
 {
-	<script type="text/javascript">
+	<script type="text/javascript" nonce="@Context.GetCspNonce()">
             $(function () {
                 $('#DateOfBirth').datepicker({
                     changeMonth: true,

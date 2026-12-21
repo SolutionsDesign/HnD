@@ -18,6 +18,8 @@
 	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
+using System;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 
@@ -31,12 +33,19 @@ namespace SD.HnD.Gui.Classes
 		#region Members
 		private readonly RequestDelegate _next;
 		/// <summary>
-		/// The content security policy. Scripts and styles are only loaded from the site itself and the CDNs used by the views. Inline scripts are
-		/// still allowed, as the views use inline script blocks and event handlers. Images can come from any https url, as messages can embed images.
+		/// The key under which the nonce for the current request is stored in HttpContext.Items.
 		/// </summary>
-		private static readonly string ContentSecurityPolicy = string.Join("; ",
+		internal const string CspNonceItemKey = "HnD:CspNonce";
+		/// <summary>
+		/// The script-src directive without the nonce. Scripts are only loaded from the site itself and the CDNs used by the views. Inline scripts
+		/// only run if they carry the nonce of the request, so script which ends up in a page through e.g. message text won't run.
+		/// </summary>
+		private const string ScriptSourcePrefix = "script-src 'self' https://ajax.aspnetcdn.com https://cdnjs.cloudflare.com 'nonce-";
+		/// <summary>
+		/// The content security policy directives other than script-src. Images can come from any https url, as messages can embed images.
+		/// </summary>
+		private static readonly string ContentSecurityPolicyRemainder = string.Join("; ",
 																		   "default-src 'self'",
-																		   "script-src 'self' 'unsafe-inline' https://ajax.aspnetcdn.com https://cdnjs.cloudflare.com",
 																		   "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
 																		   "font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com",
 																		   "img-src 'self' data: https:",
@@ -56,10 +65,13 @@ namespace SD.HnD.Gui.Classes
 
 		public async Task Invoke(HttpContext context)
 		{
+			// the nonce has to be known before the views are rendered, as they emit it in their inline script elements.
+			var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+			context.Items[CspNonceItemKey] = nonce;
 			context.Response.OnStarting(() =>
 										{
 											var headers = context.Response.Headers;
-											headers["Content-Security-Policy"] = ContentSecurityPolicy;
+											headers["Content-Security-Policy"] = string.Concat(ScriptSourcePrefix, nonce, "'; ", ContentSecurityPolicyRemainder);
 											headers["X-Content-Type-Options"] = "nosniff";
 											headers["X-Frame-Options"] = "SAMEORIGIN";
 											headers["Referrer-Policy"] = "strict-origin-when-cross-origin";

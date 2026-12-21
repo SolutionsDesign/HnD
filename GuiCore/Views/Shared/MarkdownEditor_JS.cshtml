@@ -1,4 +1,5 @@
-﻿<script language="javascript">
+﻿@using SD.HnD.Gui
+<script language="javascript" nonce="@Context.GetCspNonce()">
     var tbxSubject = null;
     var tbxMessage = null;
     if (!tbxSubject) {
@@ -84,6 +85,13 @@
             this.cursorPos = document.selection.createRange().duplicate();
         }
     }
+
+    // the toolbar buttons of the editor insert the markdown specified in their data-md-before / data-md-after attributes
+    $(function () {
+        $('.md-insert').on('click', function () {
+            InsertTagAroundSelection($(this).attr('data-md-before'), $(this).attr('data-md-after') || '');
+        });
+    });
 </script>
 
 

@@ -233,7 +233,7 @@
                                 {
                                     if(currentMessage.Attachments.Count >= Model.ForumMaxNumberOfAttachmentsPerMessage)
                                     {
-                                        <a href="#" title="Add Attachment" onclick="alert('This message has the maximum number of attachments (@Model.ForumMaxNumberOfAttachmentsPerMessage). Please remove one first');return false;"><span class="glyphicon glyphicon-paperclip" aria-hidden="true"></span></a>@Html.Raw("&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;")
+                                        <a href="#" title="Add Attachment" class="max-attachments-reached" data-maxattachments="@Model.ForumMaxNumberOfAttachmentsPerMessage"><span class="glyphicon glyphicon-paperclip" aria-hidden="true"></span></a>@Html.Raw("&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;")
                                     }
                                     else
                                     {
@@ -296,7 +296,7 @@
 													@if(Model.UserCanApproveAttachments)
 													{
 														string iconName = attachment.Approved ? "check-square" : "square";
-														<a href="#" onclick="toggleAttachmentApproval(@currentMessage.MessageID, @attachment.AttachmentID);return false;" title="Toggle approval of attachment '@attachment.Filename'"><i class="far fa-@iconName" id="icon_attachment_@attachment.AttachmentID"></i></a>
+														<a href="#" class="toggle-attachment-approval" data-messageid="@currentMessage.MessageID" data-attachmentid="@attachment.AttachmentID" title="Toggle approval of attachment '@attachment.Filename'"><i class="far fa-@iconName" id="icon_attachment_@attachment.AttachmentID"></i></a>
 													}
 													else
 													{
@@ -566,7 +566,7 @@
 						</div>
 						<div class="pull-center mb20">
 							<button class="btn btn-default" type="submit" id="confirmAttachmentDeleteLink"> Delete </button>&nbsp;&nbsp;
-							<a class="btn btn-primary" data-dismiss="modal" onclick="">&nbsp;&nbsp;Keep&nbsp;&nbsp;</a>
+							<a class="btn btn-primary" data-dismiss="modal">&nbsp;&nbsp;Keep&nbsp;&nbsp;</a>
 						</div>
 					</div>
 				</div>
@@ -577,7 +577,14 @@
 
 @section scripts
 {
-	<script type="text/javascript">
+	<script type="text/javascript" nonce="@Context.GetCspNonce()">
+		// message for the add attachment link when a message already has the maximum number of attachments
+		$('.max-attachments-reached').on('click',
+			function(event) {
+				event.preventDefault();
+				alert('This message has the maximum number of attachments (' + $(this).attr('data-maxattachments') + '). Please remove one first');
+			});
+
 		// handling logic for attachment delete modal dialog
 		$('#confirmAttachmentDeleteModal').on('show.bs.modal',
 			function(event) {
@@ -611,7 +618,7 @@
 
 	@if(Model.ShowDeleteMessageLink)
 	{
-		<script type="text/javascript">
+		<script type="text/javascript" nonce="@Context.GetCspNonce()">
 			$('#confirmMessageDeleteModal').on('show.bs.modal',
 				function(event) {
 					var button = $(event.relatedTarget); // Button that triggered the modal
@@ -632,7 +639,7 @@
 	}
 	@if(Model.UserMayDoSystemWideThreadManagement)
 	{
-		<script type="text/javascript">
+		<script type="text/javascript" nonce="@Context.GetCspNonce()">
 			$('#moveThreadSectionComboBox').change(function() {
 				var selectedSectionID = $(this).val();
 				if (selectedSectionID > 0) {
@@ -652,7 +659,7 @@
 	}
 	@if(Model.UserMayMarkThreadAsDone)
 	{
-		<script type="text/javascript">
+		<script type="text/javascript" nonce="@Context.GetCspNonce()">
 			$('#markDoneButton').bind("click",
 				function() {
 					$('#threadFlagsForm').submit();
@@ -661,7 +668,7 @@
 	}
 	@if(Model.UserMayDoBasicThreadOperations)
 	{
-		<script type="text/javascript">
+		<script type="text/javascript" nonce="@Context.GetCspNonce()">
 			$('#subscribeButton').bind("click",
 				function() {
 					performAjaxMethodCall('@ApplicationAdapter.GetVirtualRoot()Thread/ToggleSubscribe/@Model.Thread.ThreadID',
@@ -686,7 +693,13 @@
 	}
 	@if(Model.UserCanApproveAttachments)
 	{
-		<script type="text/javascript">
+		<script type="text/javascript" nonce="@Context.GetCspNonce()">
+			$('.toggle-attachment-approval').on('click',
+				function(event) {
+					event.preventDefault();
+					toggleAttachmentApproval($(this).attr('data-messageid'), $(this).attr('data-attachmentid'));
+				});
+
 			function toggleAttachmentApproval(messageId, attachmentId) {
 				performAjaxMethodCall('@ApplicationAdapter.GetVirtualRoot()Attachment/ToggleApproval/' +
 					messageId +
@@ -706,7 +719,7 @@
 
 	@if(Model.ForumMaxNumberOfAttachmentsPerMessage > 0 && Model.UserMayAddAttachments)
 	{
-		<script type="text/javascript">
+		<script type="text/javascript" nonce="@Context.GetCspNonce()">
 			$('#addAttachmentModal').on('show.bs.modal',
 				function (event) {
 					document.getElementById('addAttachmentForm').reset();
@@ -714,12 +727,17 @@
 					var messageId = button.data('messageid');
 					$('#addAttachmentModelErrorLabel').text('');
 					$('#addAttachmentError').hide();
-					$('#addAttachmentModalSubmit').attr('onclick', 'uploadFileThroughForm(' + messageId + ')');
+					$('#addAttachmentModalSubmit').data('messageid', messageId);
+				});
+
+			$('#addAttachmentModalSubmit').on('click',
+				function () {
+					uploadFileThroughForm($(this).data('messageid'));
 				});
 		</script>
 
 
-		<script type="text/javascript">
+		<script type="text/javascript" nonce="@Context.GetCspNonce()">
 			function uploadFileThroughForm(messageId) {
 				var form = $('#addAttachmentForm');
 				if (form.valid()) {

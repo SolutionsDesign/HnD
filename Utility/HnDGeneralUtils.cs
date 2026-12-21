@@ -275,10 +275,13 @@ namespace SD.HnD.Utility
 
 			using(var smtpClient = new MailKit.Net.Smtp.SmtpClient())
 			{
-				smtpClient.ServerCertificateValidationCallback = (s, c, h, e) => true;
+				// The certificate of the mail server is validated (MailKit's default), so nobody can pose as the mail server to obtain the SMTP credentials
+				// and the mails sent. If EnableSsl is set, the connection has to be encrypted: implicit TLS on port 465, STARTTLS on other ports, without
+				// falling back to an unencrypted connection. If it isn't set, the connection isn't encrypted, e.g. for a local relay. 
+				var port = int.Parse(emailData.GetValue("smtpPort"));
 				bool useTls = XmlConvert.ToBoolean(emailData.GetValue("smtpEnableSsl"));
-				var secureSocketOptions = useTls ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto;
-				await smtpClient.ConnectAsync(emailData.GetValue("smtpHost"), int.Parse(emailData.GetValue("smtpPort")), secureSocketOptions).ConfigureAwait(false);
+				var secureSocketOptions = useTls ? (port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls) : SecureSocketOptions.None;
+				await smtpClient.ConnectAsync(emailData.GetValue("smtpHost"), port, secureSocketOptions).ConfigureAwait(false);
 				var userName = emailData.GetValue("smtpUserName");
 				if(!string.IsNullOrWhiteSpace(userName))
 				{

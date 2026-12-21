@@ -42,7 +42,7 @@
 			<div class="form-group">
 				@Html.LabelFor(m => m.RoleID, "Role", new {@class = "control-label above-control"})
 				@Html.DropDownListFor(m => m.RoleID, @Model.AvailableRoles.Select(r => new SelectListItem(r.RoleDescription, r.RoleID.ToString())), 
-									  new {@class = "form-control", onchange="reloadGrid();"})
+									  new {@class = "form-control"})
 			</div>
 		</div>
 		<div class="col-sm-12">
@@ -57,10 +57,11 @@
 @section scripts
 {
 	<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jsgrid/1.5.3/jsgrid.min.js"></script>
-	<script>
+	<script nonce="@Context.GetCspNonce()">
 		var deletionFailed = false;
 		
         $(function() {
+            $("#RoleID").on("change", reloadGrid);
             $("#jsGrid").jsGrid({
                 height: "auto",
                 width: "100%",
