@@ -61,6 +61,10 @@ namespace SD.HnD.Utility
 		/// The default number of iterations to use for hashing a password. 
 		/// </summary>
 		private static readonly int Pbkdf2Iterations = 10000;
+		/// <summary>
+		/// The characters a generated password consists of.
+		/// </summary>
+		private static readonly string GeneratedPasswordCharacters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
 
 		/// <summary>
@@ -112,25 +116,31 @@ namespace SD.HnD.Utility
 		/// Generates a random password string. The password generated contains solely readable
 		/// characters available on every keyboard.
 		/// </summary>
-		/// <returns>a password string, generated using a randomizer.</returns>
+		/// <returns>a password string, generated using a cryptographically secure random number generator.</returns>
 		public static string GenerateRandomPassword()
 		{
-			StringBuilder newPassword = new StringBuilder(GeneratedPasswordLength);
+			var newPassword = new StringBuilder(GeneratedPasswordLength);
+			var numberOfCharacters = GeneratedPasswordCharacters.Length;
 
-			// create randomizer object
-			Random rand = new Random(DateTime.Now.Millisecond + DateTime.Now.Second);
-
-			for(int i = 0, randomNr = 0; i < GeneratedPasswordLength; i++)
+			// Only random bytes below the largest multiple of the number of characters are used, so every character has the same chance to be picked.
+			var maxUsableByteValue = 256 - (256 % numberOfCharacters);
+			var randomBytes = new byte[GeneratedPasswordLength * 2];
+			while(newPassword.Length < GeneratedPasswordLength)
 			{
-				bool isValid = false;
-				while(!isValid)
+				_rng.GetBytes(randomBytes);
+				foreach(var randomByte in randomBytes)
 				{
-					randomNr = rand.Next(33, 126);
-					isValid = (randomNr > 47 && randomNr < 58) || (randomNr > 64 && randomNr < 91) ||
-							  (randomNr > 96 && randomNr < 123);
-				}
+					if(randomByte >= maxUsableByteValue)
+					{
+						continue;
+					}
 
-				newPassword.Append(Convert.ToChar(randomNr));
+					newPassword.Append(GeneratedPasswordCharacters[randomByte % numberOfCharacters]);
+					if(newPassword.Length >= GeneratedPasswordLength)
+					{
+						break;
+					}
+				}
 			}
 
 			return newPassword.ToString();

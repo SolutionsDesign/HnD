@@ -21,6 +21,10 @@ namespace MarkdownDeep
 {
 	public class LinkDefinition
 	{
+		// Attributes which may be specified in a special attributes block, e.g. {#id .class lang=nl}, besides id and class. 
+		// Only attributes which can't contain script or a url are allowed: on* event handlers, style, href, src etc. would allow script injection.
+		static HashSet<string> m_allowed_special_attributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "lang", "dir", "title", "width", "height" };
+
 		public LinkDefinition(string id) : this(id, string.Empty, string.Empty)
 		{
 		}
@@ -79,6 +83,14 @@ namespace MarkdownDeep
 				// Do user processing
 				m.OnPrepareLink(tag);
 
+				// In safe mode, don't emit a link with a url which can execute script (javascript:, data: etc.), only its text
+				string href;
+				if (m.SafeMode && tag.attributes.TryGetValue("href", out href) && !Utils.IsSafeMarkdownUrl(href))
+				{
+					b.Append(link_text);	  // Link text already escaped by SpanFormatter
+					return;
+				}
+
 				// Render the opening tag
 				tag.RenderOpening(b);
 
@@ -119,6 +131,14 @@ namespace MarkdownDeep
 			tag.closed = true;
 
 			m.OnPrepareImage(tag, m.RenderingTitledImage);
+
+			// In safe mode, don't emit an image with a url which can execute script (javascript:, data: etc.), only its alt text
+			string src;
+			if (m.SafeMode && tag.attributes.TryGetValue("src", out src) && !Utils.IsSafeMarkdownUrl(src))
+			{
+				Utils.SmartHtmlEncodeAmpsAndAngles(b, alt_text);
+				return;
+			}
 
 			tag.RenderOpening(b);
 		}
@@ -330,18 +350,18 @@ namespace MarkdownDeep
 		private static void HandleSpecialAttributes(List<string> specialAttributes, StringBuilder sb, HtmlTag tag)
 		{
 			string id = specialAttributes.FirstOrDefault(s => s.StartsWith("#"));
-			if(id != null && id.Length > 1)
+			if(id != null && id.Length > 1 && LinkDefinition.IsSafeAttributeToken(id.Substring(1)))
 			{
-				sb.Length = 0;
-				Utils.SmartHtmlEncodeAmpsAndAngles(sb, id.Substring(1));
-				tag.attributes["id"] = sb.ToString();
+				tag.attributes["id"] = id.Substring(1);
 			}
 			var cssClasses = new List<string>();
 			foreach(var cssClass in specialAttributes.Where(s => s.StartsWith(".") && s.Length > 1))
 			{
-				sb.Length = 0;
-				Utils.SmartHtmlEncodeAmpsAndAngles(sb, cssClass.Substring(1));
-				cssClasses.Add(sb.ToString());
+				var className = cssClass.Substring(1);
+				if(LinkDefinition.IsSafeAttributeToken(className))
+				{
+					cssClasses.Add(className);
+				}
 			}
 			if(cssClasses.Any())
 			{
@@ -352,15 +372,27 @@ namespace MarkdownDeep
 				var pair = nameValuePair.Split('=');
 				if(pair.Length == 2)
 				{
-					sb.Length = 0;
-					Utils.SmartHtmlEncodeAmpsAndAngles(sb, pair[0]);
-					var key = sb.ToString();
+					var key = pair[0].ToLowerInvariant();
+					if(!m_allowed_special_attributes.Contains(key))
+					{
+						// not allowed, ignore
+						continue;
+					}
 					sb.Length = 0;
 					Utils.SmartHtmlEncodeAmpsAndAngles(sb, pair[1]);
 					var value = sb.ToString();
 					tag.attributes[key] = value;
 				}
 			}
+		}
+
+
+		/// <summary>
+		/// Checks whether the token specified is usable as an id or css class name: it can only contain letters, digits, '-' and '_'.
+		/// </summary>
+		private static bool IsSafeAttributeToken(string token)
+		{
+			return token.All(c => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_');
 		}
 
 

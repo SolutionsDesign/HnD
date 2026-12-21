@@ -344,6 +344,39 @@ namespace MarkdownDeep
 			return url.StartsWith("http://") || url.StartsWith("https://") || url.StartsWith("ftp://");
 		}
 
+		// Check if a url of a markdown link or image is safe to emit in safe mode. Relative urls, fragments and urls with the
+		// http, https, ftp or mailto scheme are safe. Anything else (javascript:, vbscript:, data: etc.) isn't. The check is done on the 
+		// url as the browser interprets it: html entities decoded and whitespace and control characters removed.
+		public static bool IsSafeMarkdownUrl(string url)
+		{
+			if (string.IsNullOrEmpty(url))
+				return true;
+
+			var decoded = System.Net.WebUtility.HtmlDecode(url);
+			var sb = new StringBuilder(decoded.Length);
+			foreach (var ch in decoded)
+			{
+				if (ch > ' ')
+					sb.Append(ch);
+			}
+			var toCheck = sb.ToString();
+
+			// A scheme, if present, is the part before a ':' which comes before any '/', '?' or '#'
+			int endOfSchemePart = toCheck.IndexOfAny(new[] { '/', '?', '#' });
+			string schemePart = endOfSchemePart < 0 ? toCheck : toCheck.Substring(0, endOfSchemePart);
+
+			// An entity the decoder doesn't know (e.g. &colon;) could still be decoded by the browser into a ':'
+			if (schemePart.IndexOf('&') >= 0)
+				return false;
+
+			int colonPos = schemePart.IndexOf(':');
+			if (colonPos < 0)
+				return true;
+
+			string scheme = schemePart.Substring(0, colonPos).ToLowerInvariant();
+			return scheme == "http" || scheme == "https" || scheme == "ftp" || scheme == "mailto";
+		}
+
 		// Check if a character is escapable in markdown
 		public static bool IsEscapableChar(char ch, bool ExtraMode)
 		{

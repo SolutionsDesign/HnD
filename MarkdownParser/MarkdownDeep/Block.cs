@@ -407,7 +407,8 @@ namespace MarkdownDeep
 						if(!string.IsNullOrWhiteSpace(nickName))
 						{
 							b.Append("<p class=\"quote-nickname\">");
-							b.Append(nickName);
+							// the nickname is user input, so encode it.
+							Utils.SmartHtmlEncodeAmpsAndAngles(b, nickName);
 							b.Append(" wrote:</p>");
 						}
 					}
@@ -590,7 +591,8 @@ namespace MarkdownDeep
 				headerSB.Append("><label for=\"tab");
 				headerSB.Append(tabIdSuffix);
 				headerSB.Append("\">");
-				headerSB.Append(tabHeaderText);
+				// the header text is user input, so encode it.
+				Utils.SmartHtmlEncodeAmpsAndAngles(headerSB, tabHeaderText);
 				headerSB.Append("</label>");
 
 				// content

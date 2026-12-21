@@ -88,6 +88,10 @@ namespace SD.HnD.BL
 		/// Cache key for the resultset for when querying for the anonymous user. 
 		/// </summary>
 		public static readonly string AnonymousUserQueryResultset = "AnonymousUserQuery";
+		/// <summary>
+		/// Base key for the failed login attempts counter of a nickname. 
+		/// </summary>
+		public static readonly string FailedLoginAttempts = "FailedLoginAttempts";
 	}
 
 

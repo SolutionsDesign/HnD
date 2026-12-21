@@ -28,6 +28,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Caching.Memory;
 using SD.HnD.BL;
 using SD.HnD.Gui.Classes;
@@ -218,6 +219,7 @@ namespace SD.HnD.Gui.Controllers
 
 		[HttpPost]
 		[ValidateAntiForgeryToken]
+		[EnableRateLimiting(RateLimiterPolicyNames.AccountForms)]
 		public async Task<ActionResult> Register(NewProfileData data)
 		{
 			if(!ModelState.IsValid)
@@ -260,6 +262,7 @@ namespace SD.HnD.Gui.Controllers
 
 		[HttpPost]
 		[ValidateAntiForgeryToken]
+		[EnableRateLimiting(RateLimiterPolicyNames.AccountForms)]
 		public async Task<IActionResult> ResetPassword(ResetPasswordData data)
 		{
 			if(!ModelState.IsValid)
@@ -297,6 +300,7 @@ namespace SD.HnD.Gui.Controllers
 
 		[AllowAnonymous]
 		[HttpPost]
+		[EnableRateLimiting(RateLimiterPolicyNames.AccountForms)]
 		public async Task<ActionResult> SpecifyNewPassword(NewPasswordData data, string tokenId)
 		{
 			// the token might be invalid or non existent.
@@ -350,6 +354,7 @@ namespace SD.HnD.Gui.Controllers
 
 		[HttpPost]
 		[ValidateAntiForgeryToken]
+		[EnableRateLimiting(RateLimiterPolicyNames.AccountForms)]
 		public async Task<IActionResult> Login(LoginData data, string returnUrl)
 		{
 			if(!ModelState.IsValid)
@@ -370,11 +375,19 @@ namespace SD.HnD.Gui.Controllers
 
 		private async Task<SecurityManager.AuthenticateResult> PerformLoginAsync(LoginData data)
 		{
+			if(_cache.IsLoginBlockedForNickName(data.NickName))
+			{
+				ModelState.AddModelError(string.Empty, "Too many failed login attempts for this User name. Please try again in a few minutes.");
+				return SecurityManager.AuthenticateResult.WrongUsernamePassword;
+			}
+
 			var (authenticateResult, user) = await SecurityManager.AuthenticateUserAsync(data.NickName, data.Password);
 
 			switch(authenticateResult)
 			{
 				case SecurityManager.AuthenticateResult.AllOk:
+					_cache.ClearFailedLoginAttempts(data.NickName);
+
 					// authenticated
 					// Save session cacheable data
 					await this.HttpContext.Session.LoadUserSessionDataAsync(user);
@@ -399,6 +412,12 @@ namespace SD.HnD.Gui.Controllers
 					ModelState.AddModelError(string.Empty, "You are banned. Login won't work for you.");
 					break;
 				case SecurityManager.AuthenticateResult.WrongUsernamePassword:
+					if(user != null && user.UserID > 0)
+					{
+						// existing user, count the failed attempt
+						_cache.RegisterFailedLoginAttempt(data.NickName);
+					}
+
 					ModelState.AddModelError(string.Empty, "You specified a wrong User name - Password combination. Please try again.");
 					break;
 			}

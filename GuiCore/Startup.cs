@@ -21,6 +21,8 @@
 using System;
 using System.Linq;
 using System.Net;
+using System.Net.Sockets;
+using System.Threading.RateLimiting;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -28,6 +30,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Rewrite;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -72,6 +75,7 @@ namespace SD.HnD.Gui
 								   options.Cookie.Name = "HnDAuthenticationCookie";
 							   });
 			services.AddResponseCaching();
+			ConfigureRateLimiting(services);
 
 			// First we need to configure LLBLGen Pro
 			ConfigureLLBLGenPro(services);
@@ -147,6 +151,7 @@ namespace SD.HnD.Gui
 								return next(context);
 							});
 #endif	
+			app.UseRateLimiter();
 			app.UseResponseCaching();
 			app.UseAuthentication();
 			app.UseAuthorization();
@@ -276,6 +281,57 @@ namespace SD.HnD.Gui
 																				 c.AddCatalogNameOverwrite(kvp.Key, kvp.Value);
 																			 }
 																		 });
+		}
+
+
+		private void ConfigureRateLimiting(IServiceCollection services)
+		{
+			services.AddRateLimiter(options =>
+									{
+										options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+										options.OnRejected = (context, cancellationToken) => 
+																 new ValueTask(context.HttpContext.Response.WriteAsync("Too many requests. Please wait a few minutes and try again.",
+																													   cancellationToken));
+										// Login, registration and password reset posts are limited per IP address, to make guessing passwords and
+										// mass mailing impractical. Failed logins are also limited per nickname, see LoginThrottler.
+										options.AddPolicy(RateLimiterPolicyNames.AccountForms,
+														  context => RateLimitPartition.GetSlidingWindowLimiter(Startup.GetRateLimiterPartitionKey(context),
+																												_ => new SlidingWindowRateLimiterOptions()
+																													 {
+																														 PermitLimit = 10,
+																														 Window = TimeSpan.FromMinutes(5),
+																														 SegmentsPerWindow = 5,
+																														 QueueLimit = 0
+																													 }));
+									});
+		}
+
+
+		/// <summary>
+		/// Gets the key to partition rate limits on: the IPv4 address of the caller, or the /64 prefix of an IPv6 address, as a single IPv6 client
+		/// usually controls a whole /64. 
+		/// </summary>
+		private static string GetRateLimiterPartitionKey(HttpContext context)
+		{
+			var remoteAddress = context.Connection.RemoteIpAddress;
+			if(remoteAddress == null)
+			{
+				return string.Empty;
+			}
+
+			if(remoteAddress.IsIPv4MappedToIPv6)
+			{
+				remoteAddress = remoteAddress.MapToIPv4();
+			}
+
+			if(remoteAddress.AddressFamily != AddressFamily.InterNetworkV6)
+			{
+				return remoteAddress.ToString();
+			}
+
+			var addressBytes = remoteAddress.GetAddressBytes();
+			Array.Clear(addressBytes, 8, 8);
+			return new IPAddress(addressBytes).ToString() + "/64";
 		}
 
 

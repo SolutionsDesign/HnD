@@ -42,6 +42,18 @@ namespace SD.HnD.Gui.Classes
 
 
 	/// <summary>
+	/// Names of the rate limiter policies, for use with the EnableRateLimiting attribute.
+	/// </summary>
+	public static class RateLimiterPolicyNames
+	{
+		/// <summary>
+		/// Policy for the login, registration and password reset forms, limited per IP address.
+		/// </summary>
+		public const string AccountForms = "AccountForms";
+	}
+
+
+	/// <summary>
 	/// State enum for the find user wizard code used in various admin screens. This enum specifies which step the wizard is in
 	/// </summary>
 	public enum AdminFindUserState
