@@ -39,25 +39,6 @@ namespace SD.HnD.BL
 	public static class ForumGuiHelper
 	{
 		/// <summary>
-		/// Returns a TypedList which contains the last (amount) posted messages in the forum given. For RSS production.
-		/// </summary>
-		/// <param name="amount">limit of amount of messages to return</param>
-		/// <param name="forumId">ID of forum to pull the messages for</param>
-		/// <returns>typed list with data requested</returns>
-		public static async Task<List<ForumMessagesRow>> GetLastPostedMessagesInForumAsync(int amount, int forumId)
-		{
-			var q = new QueryFactory().GetForumMessagesTypedList()
-									  .Where(ForumFields.ForumID.Equal(forumId).And(ForumFields.HasRSSFeed.Equal(true)))
-									  .OrderBy(MessageFields.PostingDate.Descending())
-									  .Limit(amount);
-			using(var adapter = new DataAccessAdapter())
-			{
-				return await adapter.FetchQueryAsync(q).ConfigureAwait(false);
-			}
-		}
-
-
-		/// <summary>
 		/// Returns a list with aggregated data objects, one per thread, for the requested forum and page
 		/// </summary>
 		/// <param name="forumId">ID of Forum for which the Threadlist is required</param>

@@ -72,7 +72,6 @@ namespace SD.HnD.Gui.Controllers
 						   ForumDescription = forum.ForumDescription,
 						   ForumID = forumId,
 						   ForumName = forum.ForumName,
-						   HasRSSFeed = forum.HasRSSFeed,
 						   PageNo = pageNoToUse,
 						   SectionName = await _cache.GetSectionNameAsync(forum.SectionID),
 						   PageSize = pageSize,

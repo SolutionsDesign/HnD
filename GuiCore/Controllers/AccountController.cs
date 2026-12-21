@@ -21,6 +21,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication;
@@ -270,15 +271,16 @@ namespace SD.HnD.Gui.Controllers
 				return View(data);
 			}
 
-			// check if the email address specified is the one registered with the user. If not, redirect to home
+			// Only send the reset link if the user exists and the email address specified is the one registered with the user. The response is the 
+			// same in all cases, so this form can't be used to find out which nicknames and email addresses are registered. The email address
+			// is stored html encoded, so decode it before comparing.
 			var user = await UserGuiHelper.GetUserAsync(data.NickName);
-			if(string.Compare(user.EmailAddress, data.EmailAddress, StringComparison.OrdinalIgnoreCase) != 0)
+			if(user != null && string.Compare(WebUtility.HtmlDecode(user.EmailAddress), data.EmailAddress, StringComparison.OrdinalIgnoreCase) == 0)
 			{
-				// not the same, ignore request
-				return RedirectToAction("Index", "Home");
+				await PerformResetPasswordAsync(data);
 			}
 
-			await PerformResetPasswordAsync(data);
+			data.EmailSent = true;
 			return View(data);
 		}
 
@@ -428,9 +430,8 @@ namespace SD.HnD.Gui.Controllers
 
 		private async Task PerformResetPasswordAsync(ResetPasswordData data)
 		{
-			bool result = await UserManager.EmailPasswordResetLink(data.NickName, ApplicationAdapter.GetEmailData(this.Request.Host.Host,
-																												  EmailTemplate.ResetPasswordLink)).ConfigureAwait(false);
-			data.EmailSent = result;
+			await UserManager.EmailPasswordResetLink(data.NickName, ApplicationAdapter.GetEmailData(this.Request.Host.Host, EmailTemplate.ResetPasswordLink))
+							 .ConfigureAwait(false);
 		}
 
 

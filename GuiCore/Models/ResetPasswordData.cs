@@ -39,7 +39,8 @@ namespace SD.HnD.Gui.Models
 		public string EmailAddress { get; set; }
 
 		/// <summary>
-		/// Set to true when the reset email was sent successfully.
+		/// Set to true when the reset request has been processed. It's also set when no email was sent because the nickname / email address
+		/// combination didn't match an account, so the response doesn't reveal which accounts exist.
 		/// </summary>
 		[BindNever]
 		public bool EmailSent { get; set; }

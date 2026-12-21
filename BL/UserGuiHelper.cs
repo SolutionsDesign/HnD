@@ -384,7 +384,8 @@ namespace SD.HnD.BL
 
 
 		/// <summary>
-		/// Gets the password token entity for the tokenid specified or null if not found.
+		/// Gets the password token entity for the tokenid specified or null if not found or if it has expired. A token is valid for
+		/// Globals.PasswordResetTokenValidityInMinutes after it has been requested.
 		/// </summary>
 		/// <param name="tokenId"></param>
 		/// <returns></returns>
@@ -397,7 +398,9 @@ namespace SD.HnD.BL
 
 			using(var adapter = new DataAccessAdapter())
 			{
-				var q = new QueryFactory().PasswordResetToken.Where(PasswordResetTokenFields.PasswordResetToken.Equal(tokenIDAsGuid));
+				var oldestValidRequestDate = DateTime.Now.AddMinutes(-Globals.PasswordResetTokenValidityInMinutes);
+				var q = new QueryFactory().PasswordResetToken.Where(PasswordResetTokenFields.PasswordResetToken.Equal(tokenIDAsGuid)
+																							.And(PasswordResetTokenFields.PasswordResetRequestedOn.GreaterEqual(oldestValidRequestDate)));
 				return await adapter.FetchFirstAsync(q).ConfigureAwait(false);
 			}
 		}

@@ -35,7 +35,6 @@ namespace SD.HnD.Gui.Models
 		public string ForumDescription { get; set; }
 		public string SectionName { get; set; }
 		public int ForumID { get; set; }
-		public bool HasRSSFeed { get; set; }
 		public int PageNo { get; set; }
 		public int PageSize { get; set; }
 		public List<AggregatedThreadRow> ThreadRows { get; set; }

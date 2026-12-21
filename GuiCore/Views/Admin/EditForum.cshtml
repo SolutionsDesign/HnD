@@ -66,12 +66,6 @@
 					@Html.ValidationMessageFor(m => m.ForumEdited.NewThreadWelcomeText, "", new {@class = "text-danger"})
 				</div>
 				<div class="form-group">
-					@Html.CheckBoxFor(m => m.ForumEdited.HasRSSFeed)&nbsp;
-					@Html.DisplayNameFor(m => m.ForumEdited.HasRSSFeed)
-					<div class="small">Be aware that an RSS feed will expose all messages of a forum. If you want to keep messages hidden, don't enable
-						this feature.</div>
-				</div>
-				<div class="form-group">
 					@Html.LabelFor(m => m.ForumEdited.MaxNoOfAttachmentsPerMessage, "Max # of attachments per message*", new {@class = "control-label above-control"})<br/>
 					@Html.EditorFor(m => m.ForumEdited.MaxNoOfAttachmentsPerMessage, new {htmlAttributes = new {@class = "form-control", @style = "width:75px; display:initial"}})&nbsp;
 					@Html.ValidationMessageFor(m => m.ForumEdited.MaxNoOfAttachmentsPerMessage, "", new {@class = "text-danger"})

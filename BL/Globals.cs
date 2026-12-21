@@ -56,6 +56,10 @@ namespace SD.HnD.BL
 		/// Used in fetches of resultsets which can be cached. 
 		/// </summary>
 		public static readonly int DefaultCacheDurationOfResultsets = 30;
+		/// <summary>
+		/// The number of minutes a password reset token is valid after it has been requested.
+		/// </summary>
+		public static readonly int PasswordResetTokenValidityInMinutes = 60;
 	}
 
 

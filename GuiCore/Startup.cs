@@ -109,7 +109,6 @@ namespace SD.HnD.Gui
 			var redirectOptions = new RewriteOptions()
 								  .AddRedirect("^default.aspx", "Home", (int)HttpStatusCode.PermanentRedirect)
 								  .AddRedirect("^[gG]oto[mM]essage.aspx(.*)", "Message/OldGoto/$1", (int)HttpStatusCode.PermanentRedirect)
-								  .AddRedirect("^[rR]ss[fF]orum.aspx(.*)", "RssForum/Old/$1", (int)HttpStatusCode.PermanentRedirect)
 								  .AddRedirect("^[mM]essages.aspx(.*)", "Thread/Old/$1", (int)HttpStatusCode.PermanentRedirect)
 								  .AddRedirect("^[sS]earch[uU]nattended.aspx(.*)", "SearchUnattended/$1", (int)HttpStatusCode.PermanentRedirect);
 			app.UseRewriter(redirectOptions);
@@ -339,7 +338,6 @@ namespace SD.HnD.Gui
 		{
 			// old version -> new version routes which require special routing data. 
 			routes.MapControllerRoute("ViewThreadOldRedirect", "Thread/Old/", new {controller = "Thread", action = "IndexOldVersion", pageNo = 1});
-			routes.MapControllerRoute("RssForumOldRedirect", "RssForum/Old/", new {controller = "RssForum", action = "IndexOldVersion"});
 			routes.MapControllerRoute("MessageOldGotoRedirect", "Message/OldGoto/", new {controller = "Message", action = "GotoOldVersion"});
 
 			// Only map the routes that are different than the default (which is at the end of the list). All routes not defined explicitly
@@ -360,9 +358,6 @@ namespace SD.HnD.Gui
 
 			// Forum
 			routes.MapControllerRoute("ViewForum", "Forum/{forumId}/{pageNo}", new {controller = "Forum", action = "Index", pageNo = 1});
-
-			// RssForum
-			routes.MapControllerRoute("RssForum", "RssForum/{forumId}", new {controller = "RssForum", action = "Index"});
 
 			// SupportQueue
 			routes.MapControllerRoute("MoveToQueue",   "SupportQueue/MoveToQueue/{threadId}/{pageNo}",   new {controller = "SupportQueue", action = "MoveToQueue", pageNo = 1});
